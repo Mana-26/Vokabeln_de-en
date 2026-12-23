@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vokabeltrainer Englisch</title>
+<!-- Web-App: Name und Symbol auf dem Startbildschirm, nicht in Suchmaschinen -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#e8eef8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vokabeln">
+<link rel="apple-touch-icon" sizes="180x180" href="symbol-180.png">
+<link rel="icon" type="image/png" href="symbol-192.png">
+<link rel="manifest" href="app.webmanifest">
+<style>
+:root {
+  color-scheme: light;
+  --grund: #f6f8fc;
+  --papier: #ffffff;
+  --umschlag: #e8eef8;
+  --umschlag-tief: #d8e2f1;
+  --knopf: #d3e0f3;
+  --knopf-tief: #c3d4ec;
+  --akzent: #3d5a94;
+  --kante: #b4c4de;
+  --tinte: #1b2341;
+  --tinte-leise: #565f7d;
+  --linie: #dbe3f0;
+  --rand: #e8a9b3;
+  --falsch: #a8404f;
+  --richtig: #2f7a45;
+  --daten: #6a8fca;
+  --gitter: #e4e8f0;
+  --achse: #b9c1d1;
+  --ampel-gruen: #4aa968;
+  --ampel-gelb: #eeb440;
+  --ampel-rot: #d9605f;
+  --ampel-aus: #cbd6e8;
+  --kopf: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --text: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--grund); color: var(--tinte); font: 17px/1.5 var(--text); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--kopf); line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 30px; }
+h2 { font-size: 21px; }
+h3 { font-size: 18px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--daten); outline-offset: 2px; }
+.leise { color: var(--tinte-leise); }
+.klein { font-size: 15px; }
+
+/* Kopf: Schriftzug und Reiter */
+.umschlag { background: var(--umschlag); }
+.umschlag > div { max-width: 920px; margin: 0 auto; padding: 14px 20px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.schriftzug { font: 700 24px/1.2 var(--kopf); letter-spacing: -.01em; padding-bottom: 12px; }
+.schriftzug span { font-weight: 400; color: var(--akzent); }
+.reiter { display: flex; gap: 4px; }
+.reiter button { border: 0; background: var(--umschlag-tief); color: var(--tinte-leise); padding: 11px 18px; border-radius: 8px 8px 0 0; font-weight: 600; }
+.reiter button[aria-current="page"] { background: var(--grund); color: var(--tinte); }
+
+main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
+.ansicht { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.papier { background: var(--papier); border-radius: 8px; box-shadow: 0 1px 3px rgba(27, 35, 65, .16); }
+.block { padding: 22px 24px; }
+
+.knopf { background: var(--knopf); color: var(--tinte); border: 1px solid var(--knopf); border-radius: 8px; padding: 10px 22px; font-weight: 600; min-height: 48px; }
+.knopf:hover { background: var(--knopf-tief); }
+.knopf.zweit { background: #fff; border-color: var(--kante); color: var(--akzent); }
+.knopf.zweit:hover { background: var(--umschlag); }
+.textknopf { background: none; border: 0; color: var(--akzent); text-decoration: underline; text-underline-offset: 3px; padding: 8px 4px; min-height: 40px; }
+.knopfreihe { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* Ampel: Lage der Lampe und Text tragen die Aussage, nicht nur die Farbe */
+.ampel { display: inline-grid; gap: 4px; background: var(--umschlag); padding: 5px; border-radius: 8px; flex: none; }
+.ampel i { width: 13px; height: 13px; border-radius: 50%; background: var(--ampel-aus); }
+.ampel.rot i:nth-child(1) { background: var(--ampel-rot); }
+.ampel.gelb i:nth-child(2) { background: var(--ampel-gelb); }
+.ampel.gruen i:nth-child(3) { background: var(--ampel-gruen); }
+
+/* Start */
+.lektion { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 20px; align-items: center; padding: 18px 24px; border-bottom: 1px solid var(--linie); }
+.lektion:last-child { border-bottom: 0; }
+.lektion strong { font-weight: 600; }
+
+/* Heftseite */
+.heft { overflow: hidden; }
+.zeile { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--linie); }
+.zeile:last-child { border-bottom: 0; }
+.zeile > * { padding: 11px 20px; min-width: 0; overflow-wrap: break-word; }
+.zeile > :nth-child(2) { border-left: 2px solid var(--rand); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.zeile.titel { font: 700 15px/1.4 var(--kopf); color: var(--tinte-leise); }
+.zeile .textknopf { padding: 0; margin-right: 8px; min-height: 28px; font-size: 15px; }
+
+.zeile.dran > * { padding-top: 26px; padding-bottom: 26px; }
+.zeile.dran .frage { font: 700 30px/1.25 var(--kopf); }
+.zeile.dran input { width: 100%; border: 0; border-bottom: 2px solid var(--daten); background: transparent; padding: 2px 0; font: 700 30px/1.25 var(--kopf); color: var(--akzent); border-radius: 0; }
+.zeile.dran input:focus { outline: none; background: #f1f5fd; }
+.zeile.dran .antwort { display: block; font: 700 30px/1.25 var(--kopf); color: var(--akzent); }
+.zeile.dran s { display: block; font: 400 21px/1.4 var(--kopf); color: var(--falsch); text-decoration-thickness: 2px; }
+.marke { font-size: 15px; white-space: nowrap; }
+.marke.ok { color: var(--richtig); }
+.marke.nochmal { color: var(--falsch); }
+
+.rundenkopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; }
+.fortschritt { height: 8px; border-radius: 4px; background: #dde6f4; overflow: hidden; }
+.fortschritt i { display: block; height: 100%; background: var(--daten); border-radius: 4px; }
+.meldung { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 24px; }
+.meldung h2 { font-size: 24px; }
+.meldung.ok h2 { color: var(--richtig); }
+.meldung.nein h2 { color: var(--falsch); }
+
+/* Eingabe */
+.felder { display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: end; }
+label { display: grid; gap: 4px; font-weight: 600; font-size: 15px; }
+.feld { width: 100%; min-height: 48px; padding: 9px 12px; border: 1px solid #8d99b8; border-radius: 6px; background: #fff; font-weight: 400; font-size: 17px; }
+textarea.feld { min-height: 150px; resize: vertical; line-height: 1.6; }
+.umschalter { display: inline-flex; border: 1px solid var(--kante); border-radius: 8px; overflow: hidden; }
+.umschalter button { border: 0; background: #fff; color: var(--akzent); padding: 8px 18px; font-weight: 600; min-height: 44px; }
+.umschalter button[aria-pressed="true"] { background: var(--knopf); color: var(--tinte); }
+.stapel { display: grid; gap: 16px; }
+
+/* Auswertung */
+.standzeile { display: grid; grid-template-columns: auto minmax(150px, 1fr) minmax(200px, 1.5fr); gap: 6px 20px; align-items: center; padding: 16px 0; border-top: 1px solid var(--linie); }
+.balken { display: flex; align-items: center; gap: 10px; }
+.balken i { display: block; height: 14px; background: var(--daten); border-radius: 0 4px 4px 0; }
+.balken b { font-weight: 600; white-space: nowrap; }
+.balkenbahn { border-left: 1px solid var(--achse); padding: 4px 0; }
+.diagramm { position: relative; }
+.diagramm svg { display: block; width: 100%; overflow: visible; }
+.diagramm svg text { font: 14px var(--text); fill: var(--tinte-leise); font-variant-numeric: tabular-nums; }
+.diagramm svg text.wert { fill: var(--tinte); font-weight: 600; font-size: 16px; }
+.tipp { position: absolute; pointer-events: none; background: var(--tinte); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 14px; line-height: 1.4; white-space: nowrap; transform: translate(-50%, -100%); }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--linie); vertical-align: top; }
+th { font-size: 15px; color: var(--tinte-leise); font-weight: 600; }
+td.zahl, th.zahl { text-align: right; white-space: nowrap; padding-right: 0; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; }
+details { margin-top: 14px; }
+summary { cursor: pointer; color: var(--akzent); padding: 6px 0; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 25px; }
+  .umschlag > div { padding: 14px 16px 0; }
+  .schriftzug { padding-bottom: 0; }
+  .reiter { width: 100%; }
+  .reiter button { flex: 1; padding: 11px 6px; font-size: 16px; }
+  main { padding: 22px 16px 48px; }
+  .block { padding: 18px 16px; }
+  .lektion { grid-template-columns: auto 1fr; padding: 16px; gap: 12px 16px; }
+  .lektion .knopf { grid-column: 1 / -1; }
+  .zeile > * { padding: 10px 12px; }
+  .zeile.gemacht > :nth-child(2), .zeile.liste > :nth-child(2) { flex-wrap: wrap; gap: 0 12px; }
+  .zeile.dran { grid-template-columns: 1fr; }
+  .zeile.dran > * { padding: 18px 16px; }
+  .zeile.dran > :nth-child(2) { border-left: 0; border-top: 2px solid var(--rand); }
+  table { font-size: 15px; }
+  th, td { padding-right: 8px; }
+  th { font-size: 14px; }
+  .felder { grid-template-columns: 1fr; }
+  .standzeile { grid-template-columns: auto 1fr; }
+  .standzeile .quote { grid-column: 1 / -1; }
+  .meldung .knopf { width: 100%; }
+}
+
+/* Ergänzungen zum Entwurf */
+.reiter button { cursor: pointer; }
+.hinweis { padding: 12px 16px; border-radius: 8px; background: var(--umschlag); display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.hinweis.fehler { background: #f9e9eb; color: var(--falsch); }
+.hinweis ul { margin: 0; padding-left: 20px; }
+.leer { padding: 32px 24px; display: grid; gap: 14px; justify-items: start; }
+.zeile.liste .knopfpaar { white-space: nowrap; }
+.zeile.bearbeiten > * { padding-top: 10px; padding-bottom: 10px; }
+.zeile.bearbeiten > :nth-child(2) { flex-wrap: wrap; }
+.zeile.bearbeiten .feld { min-height: 42px; }
+.vorschau:empty { display: none; }
+#eingabemeldung:empty { margin-top: -16px; }
+.knopf:disabled { opacity: .55; cursor: default; }
+.meldung p + p { margin-top: 2px; }
+@media (max-width: 640px) {
+  .zeile.gemacht.alt { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="umschlag">
+  <div>
+    <div class="schriftzug">Vokabeltrainer <span>Englisch</span></div>
+    <nav class="reiter" id="reiter" aria-label="Hauptmenü">
+      <button data-tat="ansicht" data-ziel="start">Üben</button>
+      <button data-tat="ansicht" data-ziel="eingabe">Vokabeln</button>
+      <button data-tat="ansicht" data-ziel="auswertung">Auswertung</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="stoerung" class="hinweis fehler" role="alert" style="margin-bottom:20px" hidden></div>
+
+  <!-- Start -->
+  <section class="ansicht" data-ansicht="start" hidden>
+    <h1>Was möchtest du üben?</h1>
+    <div class="papier block meldung" id="heute"></div>
+    <div class="papier" id="lektionen"></div>
+    <div class="stapel">
+      <div class="knopfreihe klein">
+        <span class="leise" id="gesichert"></span>
+        <button class="textknopf" data-tat="sichern">Lernstand sichern</button>
+        <button class="textknopf" data-tat="zurueckholen">Sicherung zurückholen</button>
+        <input type="file" id="sicherungsdatei" accept=".json,application/json" hidden>
+      </div>
+      <div id="sicherungsmeldung" role="status"></div>
+    </div>
+  </section>
+
+  <!-- Vokabeln eingeben -->
+  <section class="ansicht" data-ansicht="eingabe" hidden>
+    <h1>Vokabeln eingeben</h1>
+    <div class="papier block stapel">
+      <div class="knopfreihe" style="align-items:end" id="lektionswahl">
+        <label>Lektion <select class="feld" id="lektion"></select></label>
+        <button class="knopf zweit" data-tat="neue-lektion">Neue Lektion</button>
+        <button class="knopf zweit" data-tat="lektion-umbenennen">Umbenennen</button>
+      </div>
+      <form class="knopfreihe" style="align-items:end" id="lektionform">
+        <label><span id="lektionfrage"></span> <input class="feld" id="lektionname" autocomplete="off" maxlength="60" placeholder="Unit 1"></label>
+        <button class="knopf" id="lektionknopf"></button>
+        <button type="button" class="textknopf" data-tat="lektion-abbrechen">Abbrechen</button>
+      </form>
+      <div id="wege" class="stapel">
+        <div><div class="umschalter">
+          <button data-tat="weg" data-weg="tippen">Eintippen</button>
+          <button data-tat="weg" data-weg="liste">Liste einfügen</button>
+        </div></div>
+
+        <form id="tippform" class="stapel">
+          <div class="felder">
+            <label>Deutsch <input class="feld" id="neu-de" lang="de" autocomplete="off"></label>
+            <label>Englisch <input class="feld" id="neu-en" lang="en" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+            <button class="knopf">Hinzufügen</button>
+          </div>
+          <p class="leise klein">Gibt es mehrere richtige Übersetzungen? Trenne sie mit „/“. Jede davon zählt.</p>
+        </form>
+
+        <form id="listenform" class="stapel">
+          <label>Eine Vokabel pro Zeile, Deutsch zuerst, dann ein Semikolon, dann Englisch
+            <textarea class="feld" id="listentext" spellcheck="false" placeholder="das Mittagessen;lunch&#10;die Hausaufgaben;homework&#10;der Radiergummi;rubber / eraser"></textarea>
+          </label>
+          <div class="knopfreihe">
+            <button class="knopf" id="uebernehmen"></button>
+            <button type="button" class="knopf zweit" data-tat="csv">Datei auswählen (CSV)</button>
+            <input type="file" id="csvdatei" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden>
+          </div>
+          <div id="vorschau" class="vorschau"></div>
+          <p class="leise klein">Du kannst auch zwei Spalten direkt aus einer LibreOffice-Tabelle kopieren und hier einfügen.</p>
+        </form>
+      </div>
+      <div id="eingabemeldung" role="status"></div>
+    </div>
+    <div class="stapel" id="listenblock"></div>
+  </section>
+
+  <!-- Abfrage -->
+  <section class="ansicht" data-ansicht="abfrage" hidden>
+    <div class="stapel">
+      <div class="rundenkopf">
+        <h1 id="rundentitel"></h1>
+        <button class="textknopf" data-tat="runde-beenden">Runde beenden</button>
+      </div>
+      <p class="leise" id="rundenstand"></p>
+      <div class="fortschritt" id="fortschritt" role="img"><i></i></div>
+    </div>
+    <form id="antwortform" class="ansicht" autocomplete="off">
+      <div class="papier heft" id="heft"></div>
+      <div id="meldung"></div>
+    </form>
+  </section>
+
+  <!-- Ende der Runde -->
+  <section class="ansicht" data-ansicht="ende" hidden></section>
+
+  <!-- Auswertung -->
+  <section class="ansicht" data-ansicht="auswertung" hidden>
+    <h1>So steht es um deine Vokabeln</h1>
+    <div class="papier leer" id="keinedaten"></div>
+    <div class="papier block" data-block="stand">
+      <h2>Bereit für den Test?</h2>
+      <p class="leise klein" style="margin:6px 0 16px">Die Ampel zeigt, wie viele Vokabeln du zuletzt zweimal hintereinander konntest. Der Balken zeigt, wie viele Antworten insgesamt beim ersten Versuch richtig waren.</p>
+      <div id="stand"></div>
+    </div>
+    <div class="papier block" data-block="schwierig">
+      <h2>Deine schwierigsten Vokabeln</h2>
+      <div id="schwierig"></div>
+    </div>
+    <div class="papier block" data-block="verlauf">
+      <h2>Richtige Antworten pro Woche</h2>
+      <p class="leise klein" style="margin:6px 0 16px">Anteil beim ersten Versuch, alle Lektionen zusammen</p>
+      <div class="diagramm" id="verlauf"></div>
+      <details><summary>Als Tabelle zeigen</summary>
+        <table><thead><tr><th>Woche ab</th><th class="zahl">Richtig</th><th class="zahl">Antworten</th><th class="zahl">Anteil</th></tr></thead><tbody id="verlauftabelle"></tbody></table>
+      </details>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+/* ==================================================================
+   1. REGELN: rechnen nur, ohne Zugriff auf die Oberfläche
+   ================================================================== */
+const RUNDE = 15;            // Vokabeln pro Runde
+const WOCHEN = 12;           // Wochen im Verlauf
+const SCHWIERIGE = 5;        // Einträge in der Liste der schwierigsten Vokabeln
+const ABSTAENDE = [1, 3, 7, 14, 30, 60];   // Tage bis zur nächsten Wiederholung, je Stufe
+
+const leererStand = () => ({ version: 1, lektionen: [], vokabeln: [], antworten: [], gesichert: null });
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* --- Antworten vergleichen --- */
+const saeubern = s => String(s).normalize('NFC').replace(/[\u2018\u2019\u201B`\u00B4]/g, "'")
+  .replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ').trim();
+const vergleichsform = s => saeubern(s).toLowerCase().replace(/\s*[.!?\u2026]+$/, '');
+// „to“ gilt nur vor einem Verb als weglassbar, nicht bei „to the left“
+const ohneTo = s => s.replace(/^to (?!(?:the|a|an|my|your|his|her|its|our|their|this|that|these|those|me|you|him|us|them|it)\b)/, '');
+const moeglichkeiten = en => en.split('/').map(saeubern).filter(Boolean);
+
+function pruefeAntwort(eingabe, en) {
+  const ziele = moeglichkeiten(en);
+  const istVerb = ziele.some(z => ohneTo(vergleichsform(z)) !== vergleichsform(z));
+  const suche = teil => {
+    const x = vergleichsform(teil);
+    if (!x) return undefined;
+    return ziele.find(z => vergleichsform(z) === x)
+      || (istVerb ? ziele.find(z => ohneTo(vergleichsform(z)) === ohneTo(x)) : undefined);
+  };
+  const teile = String(eingabe).split('/').map(saeubern).filter(Boolean);
+  const treffer = teile.map(suche);
+  if (!teile.length || treffer.some(t => !t)) return { richtig: false, loesung: ziele.join(' / '), hinweis: '', weitere: [] };
+  let hinweis = '';
+  teile.forEach((teil, i) => {
+    const z = treffer[i];
+    if (hinweis || teil === z) return;
+    if (vergleichsform(teil) !== vergleichsform(z)) {
+      hinweis = /^to /i.test(z) ? `Denk an das „to“: ${z}.` : `So steht es in deiner Liste: ${z}.`;
+    } else if (teil.toLowerCase() === z.toLowerCase()) hinweis = `Achte auf Groß- und Kleinschreibung: ${z}.`;
+    else hinweis = `So schreibt man es genau: ${z}`;
+  });
+  return { richtig: true, loesung: treffer.join(' / '), hinweis, weitere: ziele.filter(z => !treffer.includes(z)) };
+}
+
+/* --- Kennzahlen: es zählt immer nur der erste Versuch je Runde (e = 1) --- */
+function ersteVersuche(stand) {
+  const je = new Map(stand.vokabeln.map(v => [v.id, []]));
+  for (const a of stand.antworten) if (a.e && je.has(a.v)) je.get(a.v).push(a.r);
+  return je;
+}
+const istGekonnt = liste => liste.length >= 2 && liste.slice(-2).every(Boolean);
+
+function ampel(gekonnt, gesamt) {
+  const [farbe, text] = gekonnt * 10 >= gesamt * 9 ? ['gruen', 'Bereit für den Test']
+    : gekonnt * 10 >= gesamt * 7 ? ['gelb', 'Fast bereit'] : ['rot', 'Noch üben'];
+  return { farbe, text, fehlt: Math.max(0, Math.ceil(gesamt * 9 / 10) - gekonnt) };
+}
+
+function lektionsStand(stand) {
+  const versuche = ersteVersuche(stand);
+  return stand.lektionen.map(l => {
+    const listen = stand.vokabeln.filter(v => v.lektion === l.id).map(v => versuche.get(v.id));
+    const alle = listen.flat();
+    const gekonnt = listen.filter(istGekonnt).length;
+    return { id: l.id, name: l.name, gesamt: listen.length, gekonnt, antworten: alle.length,
+      richtig: alle.filter(Boolean).length, ampel: ampel(gekonnt, listen.length) };
+  }).reverse();   // neueste Lektion zuerst
+}
+
+// Vokabeln, die noch nicht sitzen. „+ 1“ verhindert, dass ein einzelner Fehler (1 von 1) ganz oben steht.
+function schwierigste(stand) {
+  const versuche = ersteVersuche(stand);
+  return stand.vokabeln.map(v => {
+    const l = versuche.get(v.id), falsch = l.filter(r => !r).length;
+    return { v, falsch, anzahl: l.length, wert: falsch / (l.length + 1), gekonnt: istGekonnt(l) };
+  }).filter(x => x.falsch && !x.gekonnt).sort((a, b) => b.wert - a.wert || b.falsch - a.falsch).slice(0, SCHWIERIGE);
+}
+
+const montag = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); };
+function wochenVerlauf(stand) {
+  const je = new Map();
+  const bekannt = new Set(stand.vokabeln.map(v => v.id));
+  for (const a of stand.antworten) {
+    if (!a.e || !bekannt.has(a.v)) continue;
+    const m = +montag(a.t);
+    const w = je.get(m) || { montag: m, richtig: 0, anzahl: 0 };
+    w.anzahl++; w.richtig += a.r ? 1 : 0;
+    je.set(m, w);
+  }
+  const wochen = [...je.values()].sort((a, b) => a.montag - b.montag);
+  if (!wochen.length) return [];
+  const abstand = (a, b) => Math.round((b - a) / 6048e5);
+  const letzte = wochen[wochen.length - 1].montag;
+  const sichtbar = wochen.filter(w => abstand(w.montag, letzte) < WOCHEN);
+  return sichtbar.map(w => ({ ...w, platz: abstand(sichtbar[0].montag, w.montag) }));
+}
+
+/* --- Runde zusammenstellen --- */
+function gewicht(liste) {
+  if (!liste.length) return 4;                       // noch nie gefragt
+  if (!liste[liste.length - 1]) return 6;            // zuletzt falsch
+  return istGekonnt(liste) ? 1 : 3;                  // sitzt / erst einmal richtig
+}
+function mischen(liste, zufall = Math.random) {
+  const l = [...liste];
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+  return l;
+}
+function baueSchlange(stand, lektion, zufall = Math.random) {
+  const versuche = ersteVersuche(stand);
+  const alle = stand.vokabeln.filter(v => v.lektion === lektion).map(v => v.id);
+  // Gewichtetes Ziehen ohne Zurücklegen: je höher das Gewicht, desto eher dabei
+  const gezogen = alle.map(id => ({ id, z: Math.pow(1 - zufall(), 1 / gewicht(versuche.get(id))) }))
+    .sort((a, b) => b.z - a.z).slice(0, RUNDE).map(x => x.id);
+  const erste = mischen(gezogen, zufall);
+  // Kleine Lektion: alle sind ohnehin dabei, deshalb kommen zuletzt falsche hier ein zweites Mal dran
+  let nochmal = [];
+  if (alle.length <= RUNDE) nochmal = mischen(erste.filter(id => { const l = versuche.get(id); return l.length && !l[l.length - 1]; }), zufall);
+  if (nochmal.length && erste.length > 1 && erste[erste.length - 1] === nochmal[0]) {
+    const n = erste.length; [erste[0], erste[n - 1]] = [erste[n - 1], erste[0]];
+  }
+  return [...erste.map(id => ({ id, erst: true })), ...nochmal.map(id => ({ id, erst: false }))];
+}
+// Falsche Vokabel kommt nach einigen anderen noch einmal
+function planeWiederholung(schlange, id, zufall = Math.random) {
+  if (schlange.slice(1).some(x => x.id === id)) return;
+  schlange.splice(Math.min(schlange.length, 4 + Math.floor(zufall() * 3)), 0, { id, erst: false });
+}
+
+/* --- Listen einlesen --- */
+function zerlegeZeilen(text, trenner) {
+  const zeilen = [];
+  let felder = [], feld = '', inAnfuehrung = false, nr = 1, start = 1;
+  const ende = () => { felder.push(feld); zeilen.push({ nr: start, felder: felder.map(saeubern) }); felder = []; feld = ''; };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inAnfuehrung) {
+      if (c === '"' && text[i + 1] === '"') { feld += '"'; i++; }
+      else if (c === '"') inAnfuehrung = false;
+      else { if (c === '\n') nr++; feld += c; }
+    } else if (c === '"' && !feld.trim() && text.indexOf('"', i + 1) > 0) { inAnfuehrung = true; feld = ''; }
+    else if (c === trenner) { felder.push(feld); feld = ''; }
+    else if (c === '\n') { ende(); nr++; start = nr; }
+    else feld += c;
+  }
+  ende();
+  return zeilen;
+}
+const hatInhalt = s => /[\p{L}\p{N}]/u.test(s);
+function leseListe(roh) {
+  const text = String(roh).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const trenner = text.includes('\t') ? '\t' : text.includes(';') ? ';' : ',';
+  const gut = [], fehler = [];
+  let tauschen = false;
+  zerlegeZeilen(text, trenner).forEach((z, i) => {
+    const f = z.felder;
+    if (!f.some(Boolean)) return;
+    if (i === 0) {
+      const kopf = f.slice(0, 2).map(x => x.toLowerCase()).join('|');
+      if (kopf === 'deutsch|englisch') return;
+      if (kopf === 'englisch|deutsch') { tauschen = true; return; }
+    }
+    if (f.slice(2).some(Boolean)) fehler.push(`Zeile ${z.nr} hat mehr als zwei Spalten: ${f.filter(Boolean).join(' | ')}`);
+    else if (!hatInhalt(f[0] || '') || !moeglichkeiten(f[1] || '').some(hatInhalt)) fehler.push(`Zeile ${z.nr} ist unvollständig: ${f.filter(Boolean).join(' ')}`);
+    else gut.push(tauschen ? { de: f[1], en: f[0] } : { de: f[0], en: f[1] });
+  });
+  return { gut, fehler };
+}
+const findeGleiche = (stand, lektion, de, ausser) =>
+  stand.vokabeln.find(v => v.lektion === lektion && v.id !== ausser && saeubern(v.de).toLowerCase() === saeubern(de).toLowerCase());
+
+/* --- Heute wiederholen: der Plan ergibt sich allein aus den gespeicherten Antworten --- */
+const tagPlus = (t, tage) => { const d = new Date(t); return +new Date(d.getFullYear(), d.getMonth(), d.getDate() + tage); };
+// Je geübter Vokabel: Stufe und der Tag, ab dem sie wieder dran ist
+function wiederholplan(stand) {
+  const plan = new Map(), bekannt = new Set(stand.vokabeln.map(v => v.id));
+  for (const a of stand.antworten) {
+    if (!a.e || !bekannt.has(a.v)) continue;
+    const p = plan.get(a.v);
+    if (!p || !a.r) plan.set(a.v, { stufe: 0, faellig: tagPlus(a.t, ABSTAENDE[0]) });
+    else if (tagPlus(a.t, 0) >= p.faellig) {         // zu früh geübt zählt nicht als Wiederholung
+      const stufe = Math.min(p.stufe + 1, ABSTAENDE.length - 1);
+      plan.set(a.v, { stufe, faellig: tagPlus(a.t, ABSTAENDE[stufe]) });
+    }
+  }
+  return plan;
+}
+// Was heute dran ist, und wenn nichts dran ist: wann es mit wie vielen weitergeht
+function heuteDran(stand, jetzt = Date.now()) {
+  const heute = tagPlus(jetzt, 0), alle = [...wiederholplan(stand)].map(([id, p]) => ({ id, ...p }));
+  const dran = alle.filter(x => x.faellig <= heute);
+  const naechster = Math.min(...alle.map(x => x.faellig).filter(t => t > heute));
+  return { geuebt: alle.length, dran, naechster, dann: alle.filter(x => x.faellig === naechster).length };
+}
+// Was am längsten wartet, kommt zuerst, bei Gleichstand das Unsichere
+function baueHeute(stand, jetzt = Date.now(), zufall = Math.random) {
+  const gezogen = mischen(heuteDran(stand, jetzt).dran, zufall).sort((a, b) => a.faellig - b.faellig || a.stufe - b.stufe).slice(0, RUNDE);
+  return mischen(gezogen, zufall).map(x => ({ id: x.id, erst: true }));
+}
+
+/* --- Sicherung prüfen, bevor sie etwas ersetzt --- */
+function leseStand(objekt) {
+  const falsch = () => { throw new Error('Das ist keine Sicherung aus dem Vokabeltrainer.'); };
+  if (!objekt || objekt.version !== 1 || !['lektionen', 'vokabeln', 'antworten'].every(k => Array.isArray(objekt[k]))) falsch();
+  const lektionen = objekt.lektionen.map(l => l && l.id && l.name ? { id: String(l.id), name: String(l.name) } : falsch());
+  const lIds = new Set(lektionen.map(l => l.id));
+  const vokabeln = objekt.vokabeln.map(v => v && v.id && v.de && v.en && lIds.has(String(v.lektion))
+    ? { id: String(v.id), lektion: String(v.lektion), de: String(v.de), en: String(v.en) } : falsch());
+  const vIds = new Set(vokabeln.map(v => v.id));
+  const antworten = objekt.antworten.map(a => a && Number.isFinite(a.t)
+    ? { v: String(a.v), t: a.t, r: a.r ? 1 : 0, e: a.e ? 1 : 0, g: String(a.g ?? '') } : falsch()).filter(a => vIds.has(a.v));
+  return { version: 1, lektionen, vokabeln, antworten, gesichert: Number.isFinite(objekt.gesichert) ? objekt.gesichert : null };
+}
+
+/* ==================================================================
+   2. SPEICHERN: nur lokal in diesem Browser
+   ================================================================== */
+const SCHLUESSEL = 'vokabeltrainer-englisch';
+const $ = (s, e = document) => e.querySelector(s);
+const $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function stoerung(text) { const s = $('#stoerung'); s.textContent = text; s.hidden = false; }
+let imSpeicher = null;       // Notlösung, falls der Browser nichts speichern lässt
+function laden() {
+  if (imSpeicher) return structuredClone(imSpeicher);
+  let roh = null;
+  try { roh = localStorage.getItem(SCHLUESSEL); } catch { /* unten behandelt */ }
+  if (!roh) return leererStand();
+  try { return leseStand(JSON.parse(roh)); }
+  catch {
+    // Beschädigte Daten nie überschreiben, sondern beiseitelegen
+    try { localStorage.setItem(`${SCHLUESSEL}-beschaedigt-${Date.now()}`, roh); localStorage.removeItem(SCHLUESSEL); } catch { /* nichts zu retten */ }
+    stoerung('Der gespeicherte Lernstand war beschädigt und wurde zur Seite gelegt. Hole am besten deine letzte Sicherung zurück.');
+    return leererStand();
+  }
+}
+function speichern(stand) {
+  try { localStorage.setItem(SCHLUESSEL, JSON.stringify(stand)); imSpeicher = null; }
+  catch {
+    imSpeicher = structuredClone(stand);
+    stoerung('Dieser Browser lässt das Speichern gerade nicht zu. Sichere deinen Lernstand als Datei, bevor du das Fenster schließt.');
+  }
+}
+// Vor jeder Änderung frisch laden, damit zwei offene Fenster sich nicht überschreiben
+function aendern(fn) { const stand = laden(); const ergebnis = fn(stand); speichern(stand); return ergebnis; }
+
+/* ==================================================================
+   3. OBERFLÄCHE
+   ================================================================== */
+const ui = { ansicht: 'start', lektion: null, lektionform: null /* 'neu' oder 'umbenennen' */, geplant: null, weg: 'tippen', bearbeiten: null, loeschen: null };
+let runde = null;            // laufende Runde
+let vorher = null;           // Stand vor dem Zurückholen einer Sicherung
+
+const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+const tagMonat = t => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1}.`; };
+const datum = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const ampelbild = f => `<span class="ampel ${f}" aria-hidden="true"><i></i><i></i><i></i></span>`;
+const melde = (ziel, html, fehler) => { $(ziel).innerHTML = html ? `<div class="hinweis${fehler ? ' fehler' : ''}">${html}</div>` : ''; if (html && fehler) $(ziel).scrollIntoView({ block: 'nearest' }); };
+
+function zeige(ansicht) {
+  if (ansicht === 'start' && runde && ui.ansicht !== 'abfrage') ansicht = 'abfrage';   // laufende Runde fortsetzen
+  const wechsel = ui.ansicht !== ansicht;
+  ui.ansicht = ansicht;
+  $$('[data-ansicht]').forEach(s => s.hidden = s.dataset.ansicht !== ansicht);
+  const reiter = ansicht === 'abfrage' || ansicht === 'ende' ? 'start' : ansicht;
+  $$('#reiter button').forEach(k => k.dataset.ziel === reiter ? k.setAttribute('aria-current', 'page') : k.removeAttribute('aria-current'));
+  ({ start: zeigeStart, eingabe: zeigeEingabe, abfrage: zeigeAbfrage, ende: () => {}, auswertung: zeigeAuswertung })[ansicht]();
+  if (wechsel) scrollTo(0, 0);
+}
+
+/* --- Start --- */
+let startTag = null;         // Tag, für den die Startseite gerade gilt
+const wannText = t => t === tagPlus(Date.now(), 1) ? 'Morgen' : `Am ${tagMonat(t)}`;
+function zeigeHeute(stand) {
+  const h = heuteDran(stand), n = h.dran.length;
+  startTag = tagPlus(Date.now(), 0);
+  $('#heute').hidden = !stand.vokabeln.length;
+  $('#heute').innerHTML = `<div><h2>Heute wiederholen</h2><p>${
+    n ? `${mehrzahl(n, 'Vokabel ist', 'Vokabeln sind')} heute dran.${n > RUNDE ? ` Eine Runde hat ${RUNDE}.` : ''}`
+      : h.geuebt ? `Heute ist nichts mehr dran. ${wannText(h.naechster)} ${h.dann === 1 ? 'wartet 1 Vokabel' : `warten ${h.dann} Vokabeln`}.`
+        : 'Übe zuerst eine Lektion. Ab dem nächsten Tag kommen ihre Vokabeln hier wieder dran.'}</p></div>${
+    n ? '<button class="knopf" data-tat="heute">Wiederholen</button>' : ''}`;
+}
+function zeigeStart() {
+  const stand = laden(), lektionen = lektionsStand(stand);
+  zeigeHeute(stand);
+  $('#lektionen').innerHTML = lektionen.length ? lektionen.map(l => `<div class="lektion">${ampelbild(l.ampel.farbe)}<div><h2>${esc(l.name)}</h2>
+      <p><strong>${l.ampel.text}</strong></p>
+      <p class="leise klein">${l.gekonnt} von ${mehrzahl(l.gesamt, 'Vokabel', 'Vokabeln')} gekonnt${l.ampel.fehlt ? `, noch ${l.ampel.fehlt} bis Grün` : ''}</p></div>
+      <button class="knopf" data-tat="ueben" data-id="${esc(l.id)}" aria-label="${esc(l.name)} üben">Üben</button></div>`).join('')
+    : '<div class="leer"><p>Hier ist noch nichts zum Üben. Gib zuerst die Vokabeln deiner Lektion ein.</p><button class="knopf" data-tat="ansicht" data-ziel="eingabe">Vokabeln eingeben</button></div>';
+  $('#gesichert').textContent = stand.gesichert ? `Zuletzt gesichert am ${datum(stand.gesichert)}` : 'Noch nicht gesichert';
+}
+
+/* --- Vokabeln eingeben --- */
+function zeigeEingabe() {
+  const stand = laden();
+  const auswahl = [...(ui.geplant ? [ui.geplant] : []), ...[...stand.lektionen].reverse()];
+  if (!auswahl.some(l => l.id === ui.lektion)) ui.lektion = auswahl.length ? auswahl[0].id : null;
+  if (!auswahl.length) ui.lektionform = 'neu';
+  const neu = !!ui.lektionform, umbenennen = ui.lektionform === 'umbenennen';
+  $('#lektionfrage').textContent = umbenennen ? 'Neuer Name der Lektion' : 'Name der neuen Lektion';
+  $('#lektionknopf').textContent = umbenennen ? 'Speichern' : 'Anlegen';
+  $('#lektionswahl').hidden = neu;
+  $('#lektionform').hidden = !neu;
+  $('[data-tat="lektion-abbrechen"]').hidden = !auswahl.length;
+  $('#wege').hidden = neu;
+  $('#lektion').innerHTML = auswahl.map(l => `<option value="${esc(l.id)}"${l.id === ui.lektion ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
+  $$('[data-weg]').forEach(k => k.setAttribute('aria-pressed', k.dataset.weg === ui.weg));
+  $('#tippform').hidden = ui.weg !== 'tippen';
+  $('#listenform').hidden = ui.weg !== 'liste';
+  zeigeVorschau();
+
+  const lektion = neu && !umbenennen ? null : auswahl.find(l => l.id === ui.lektion);
+  const vok = lektion ? stand.vokabeln.filter(v => v.lektion === lektion.id) : [];
+  $('#listenblock').innerHTML = !lektion ? '' : `<h2>${esc(lektion.name)} <span class="leise" style="font-weight:400">(${mehrzahl(vok.length, 'Vokabel', 'Vokabeln')})</span></h2>`
+    + (vok.length ? `<div class="papier heft"><div class="zeile titel"><span>Deutsch</span><span>Englisch</span></div>${vok.map(vokabelzeile).join('')}</div>`
+      : '<p class="leise">Diese Lektion hat noch keine Vokabeln.</p>');
+}
+function vokabelzeile(v) {
+  const id = esc(v.id);
+  if (ui.bearbeiten === v.id) return `<form class="zeile bearbeiten" data-form="aendern" data-id="${id}">
+    <span><input class="feld" name="de" lang="de" aria-label="Deutsch" autocomplete="off" value="${esc(v.de)}"></span>
+    <span><input class="feld" name="en" lang="en" aria-label="Englisch" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(v.en)}">
+    <span class="knopfpaar"><button class="textknopf">Speichern</button> <button type="button" class="textknopf" data-tat="bearbeiten-abbrechen">Abbrechen</button></span></span></form>`;
+  const knoepfe = ui.loeschen === v.id
+    ? `<button class="textknopf" data-tat="wirklich-loeschen" data-id="${id}">Ja, löschen</button> <button class="textknopf" data-tat="loeschen-abbrechen">Behalten</button>`
+    : `<button class="textknopf" data-tat="bearbeiten" data-id="${id}" aria-label="${esc(v.de)} ändern">Ändern</button> <button class="textknopf" data-tat="loeschen" data-id="${id}" aria-label="${esc(v.de)} löschen">Löschen</button>`;
+  return `<div class="zeile liste"><span>${esc(v.de)}</span><span>${esc(v.en)} <span class="knopfpaar">${knoepfe}</span></span></div>`;
+}
+function zeigeVorschau() {
+  const text = $('#listentext').value;
+  const { gut, fehler } = text.trim() ? leseListe(text) : { gut: [], fehler: [] };
+  $('#uebernehmen').textContent = gut.length ? `${mehrzahl(gut.length, 'Vokabel', 'Vokabeln')} übernehmen` : 'Vokabeln übernehmen';
+  $('#uebernehmen').disabled = !gut.length;
+  $('#vorschau').innerHTML = fehler.length ? `<div class="hinweis fehler"><div><p>Diese Zeilen werden nicht übernommen:</p><ul>${fehler.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div></div>` : '';
+}
+// Legt Vokabeln an. Eine geplante Lektion entsteht erst mit ihrer ersten Vokabel.
+function fuegeHinzu(liste) {
+  return aendern(stand => {
+    if (ui.geplant && ui.geplant.id === ui.lektion) stand.lektionen.push(ui.geplant);
+    const neu = [], doppelt = [];
+    for (const { de, en } of liste) {
+      const gleich = findeGleiche(stand, ui.lektion, de);
+      if (gleich) { doppelt.push({ neu: { de, en }, alt: gleich }); continue; }
+      const v = { id: neueId(), lektion: ui.lektion, de: saeubern(de), en: moeglichkeiten(en).join(' / ') };
+      stand.vokabeln.push(v); neu.push(v);
+    }
+    if (ui.geplant && neu.length && ui.geplant.id === ui.lektion) ui.geplant = null;
+    if (ui.geplant && ui.geplant.id === ui.lektion) stand.lektionen.pop();
+    return { neu, doppelt };
+  });
+}
+const doppelText = d => `„${esc(d.alt.de)}“ gibt es in dieser Lektion schon mit „${esc(d.alt.en)}“.`;
+
+/* --- Abfrage --- */
+// lektion = null: gemischte Runde „Heute wiederholen“
+function starteRunde(lektion) {
+  const stand = laden(), schlange = lektion ? baueSchlange(stand, lektion) : baueHeute(stand);
+  if (!schlange.length) return zeige('start');
+  runde = { lektion, name: lektion ? stand.lektionen.find(l => l.id === lektion).name : 'Heute wiederholen', gesamt: schlange.filter(x => x.erst).length,
+    schlange, verlauf: [], falsch: [], richtig: 0, ergebnis: null, leerversuch: false };
+  ui.ansicht = '';
+  zeige('abfrage');
+}
+function zeigeAbfrage() {
+  const stand = laden(), vok = new Map(stand.vokabeln.map(v => [v.id, v]));
+  // Falls zwischendurch Vokabeln gelöscht wurden
+  if (!vok.has(runde.schlange[0]?.id)) runde.ergebnis = null;
+  runde.schlange = runde.schlange.filter(x => vok.has(x.id));
+  if (!runde.schlange.length) return beendeRunde();
+
+  const jetzt = runde.schlange[0], v = vok.get(jetzt.id), erg = runde.ergebnis;
+  const offenErst = runde.schlange.filter(x => x.erst).length;
+  const offen = new Set(runde.schlange.map(x => x.id)).size;
+  const geschafft = Math.max(0, runde.gesamt - offen);
+  $('#rundentitel').textContent = runde.name;
+  $('#rundenstand').textContent = jetzt.erst ? `Vokabel ${runde.gesamt - offenErst + 1} von ${runde.gesamt}` : `Wiederholung, noch ${mehrzahl(offen, 'Vokabel', 'Vokabeln')}`;
+  // In der gemischten Runde hilft die Lektion, ähnliche Wörter auseinanderzuhalten
+  if (!runde.lektion) $('#rundenstand').textContent += ` · aus ${stand.lektionen.find(l => l.id === v.lektion).name}`;
+  $('#fortschritt').setAttribute('aria-label', `${geschafft} von ${runde.gesamt} Vokabeln geschafft`);
+  $('#fortschritt i').style.width = `${geschafft / runde.gesamt * 100}%`;
+
+  // Die gerade gefragte Vokabel darf nicht weiter oben zu lesen sein
+  const zeilen = runde.verlauf.filter(z => z.id !== jetzt.id && vok.has(z.id)).slice(-5);
+  const wartet = id => runde.schlange.some(x => x.id === id);
+  $('#heft').innerHTML = '<div class="zeile titel"><span>Deutsch</span><span>Englisch</span></div>'
+    + zeilen.map((z, i) => `<div class="zeile gemacht${i < zeilen.length - 2 ? ' alt' : ''}"><span>${esc(vok.get(z.id).de)}</span><span>${esc(vok.get(z.id).en)} ${z.richtig
+      ? '<span class="marke ok">✓ richtig</span>' : `<span class="marke nochmal">${wartet(z.id) ? '↻ kommt noch einmal' : '✗ war falsch'}</span>`}</span></div>`).join('')
+    + `<div class="zeile dran"><span class="frage" lang="de">${esc(v.de)}</span><div>${!erg
+      ? `<input id="antwort" lang="en" aria-label="Englische Übersetzung von: ${esc(v.de)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`
+      : `<div>${!erg.richtig && erg.getippt ? `<s>${esc(erg.getippt)}</s>` : ''}<span class="antwort" lang="en">${esc(erg.loesung)}</span></div>`}</div></div>`;
+
+  if (!erg) {
+    $('#meldung').innerHTML = `<div class="meldung"><p class="leise" role="status">${runde.leerversuch
+      ? 'Weißt du es nicht? Drücke noch einmal Enter, dann siehst du die Lösung.' : 'Tippe die englische Übersetzung und drücke Enter.'}</p><button class="knopf">Prüfen</button></div>`;
+    $('#antwort').focus();
+  } else {
+    const auch = erg.weitere.length ? `<p>Auch richtig: ${esc(erg.weitere.join(' / '))}</p>` : '';
+    $('#meldung').innerHTML = erg.richtig
+      ? `<div class="meldung ok"><div role="status"><h2>✓ Richtig!</h2>${erg.hinweis ? `<p>Du hast „${esc(erg.getippt)}“ getippt. ${esc(erg.hinweis)}</p>` : ''}${auch}</div><button class="knopf" id="weiter">Weiter</button></div>`
+      : `<div class="meldung nein"><div role="status"><h2>✗ Noch nicht richtig</h2><p>Schau dir die Schreibweise an. Das Wort kommt in dieser Runde noch einmal.</p></div><button class="knopf" id="weiter">Weiter</button></div>`;
+    $('#weiter').focus();
+  }
+}
+function werteAntwort() {
+  const getippt = saeubern($('#antwort').value);
+  if (!getippt && !runde.leerversuch) { runde.leerversuch = true; return zeigeAbfrage(); }
+  runde.leerversuch = false;
+  const jetzt = runde.schlange[0];
+  const ok = aendern(stand => {
+    const v = stand.vokabeln.find(x => x.id === jetzt.id);
+    if (!v) return false;
+    runde.ergebnis = { ...pruefeAntwort(getippt, v.en), getippt };
+    stand.antworten.push({ v: v.id, t: Date.now(), r: runde.ergebnis.richtig ? 1 : 0, e: jetzt.erst ? 1 : 0, g: getippt.slice(0, 80) });
+    return true;
+  });
+  if (!ok) return zeigeAbfrage();
+  if (jetzt.erst) { if (runde.ergebnis.richtig) runde.richtig++; else runde.falsch.push(jetzt.id); }
+  if (!runde.ergebnis.richtig) planeWiederholung(runde.schlange, jetzt.id);
+  zeigeAbfrage();
+}
+function naechste() {
+  const fertig = runde.schlange.shift();
+  runde.verlauf.push({ id: fertig.id, richtig: runde.ergebnis.richtig });
+  runde.ergebnis = null;
+  if (runde.schlange.length) zeigeAbfrage(); else beendeRunde();
+}
+function beendeRunde() {
+  const r = runde, stand = laden();
+  runde = null;
+  const falsch = r.falsch.map(id => stand.vokabeln.find(v => v.id === id)).filter(Boolean);
+  const gefragt = r.richtig + r.falsch.length;
+  if (!gefragt) return zeige('start');
+  const alle = r.richtig === gefragt, heute = !r.lektion, rest = heute ? heuteDran(stand).dran.length : 0;
+  const wann = heute ? 'morgen wieder dran' : 'in der nächsten Runde öfter dran';
+  $('[data-ansicht="ende"]').innerHTML = `<div class="stapel"><h1>Geschafft! ${r.richtig} von ${gefragt} beim ersten Versuch richtig.</h1>
+      ${heute ? `<p>${rest ? `Heute ${rest === 1 ? 'ist noch 1 Vokabel' : `sind noch ${rest} Vokabeln`} dran.` : 'Für heute hast du alles wiederholt.'}</p>` : ''}
+      <p>${alle ? 'Fehlerfrei. Stark!' : falsch.length === 1 ? `Diese Vokabel kommt ${wann}:` : `Diese ${falsch.length} Vokabeln kommen ${wann}:`}</p></div>
+    ${falsch.length ? `<div class="papier heft"><div class="zeile titel"><span>Deutsch</span><span>Englisch</span></div>${falsch.map(v => `<div class="zeile"><span>${esc(v.de)}</span><span>${esc(v.en)}</span></div>`).join('')}</div>` : ''}
+    <div class="knopfreihe">${heute ? (rest ? '<button class="knopf" data-tat="heute">Noch eine Runde</button>' : '')
+      : `<button class="knopf" data-tat="ueben" data-id="${esc(r.lektion)}">Noch eine Runde</button>`}<button class="knopf zweit" data-tat="ansicht" data-ziel="start">Zur Übersicht</button></div>`;
+  zeige('ende');
+}
+
+/* --- Auswertung --- */
+function zeigeAuswertung() {
+  const stand = laden(), lektionen = lektionsStand(stand);
+  const schwer = schwierigste(stand), wochen = wochenVerlauf(stand);
+  const leer = !lektionen.length;
+  $('#keinedaten').hidden = !leer;
+  $('#keinedaten').innerHTML = '<p>Hier siehst du, wie gut du deine Vokabeln kannst. Gib zuerst eine Lektion ein und übe eine Runde.</p><button class="knopf" data-tat="ansicht" data-ziel="eingabe">Vokabeln eingeben</button>';
+  $('[data-block="stand"]').hidden = leer;
+  $('[data-block="schwierig"]').hidden = $('[data-block="verlauf"]').hidden = !wochen.length;
+
+  $('#stand').innerHTML = lektionen.map(l => {
+    const q = l.antworten ? Math.round(l.richtig / l.antworten * 100) : 0;
+    return `<div class="standzeile">${ampelbild(l.ampel.farbe)}<div><h3>${esc(l.name)}</h3><p>${l.ampel.text}</p><p class="leise klein">${l.gekonnt} von ${l.gesamt} gekonnt</p></div>
+      <div class="quote">${l.antworten ? `<div class="balkenbahn"><div class="balken"><i style="width:calc((100% - 70px) * ${q / 100})"></i><b>${q} %</b></div></div>
+      <p class="leise klein">${l.richtig} von ${mehrzahl(l.antworten, 'Antwort', 'Antworten')} richtig</p>` : '<p class="leise klein">Noch nicht geübt</p>'}</div></div>`;
+  }).join('');
+
+  const name = new Map(stand.lektionen.map(l => [l.id, l.name]));
+  $('#schwierig').innerHTML = schwer.length ? `<table style="margin-top:10px"><thead><tr><th>Deutsch</th><th>Englisch</th><th>Lektion</th><th class="zahl">Falsch</th></tr></thead><tbody>${
+    schwer.map(x => `<tr><td>${esc(x.v.de)}</td><td>${esc(x.v.en)}</td><td>${esc(name.get(x.v.lektion))}</td><td class="zahl">${x.falsch} von ${x.anzahl}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="leise" style="margin-top:10px">Im Moment gibt es keine. Alle Vokabeln mit Fehlern sitzen inzwischen.</p>';
+  $('#verlauftabelle').innerHTML = wochen.map(w => `<tr><td>${tagMonat(w.montag)}</td><td class="zahl">${w.richtig}</td><td class="zahl">${w.anzahl}</td><td class="zahl">${Math.round(w.richtig / w.anzahl * 100)} %</td></tr>`).join('');
+  if (wochen.length) zeichneVerlauf(wochen);
+}
+function zeichneVerlauf(wochen) {
+  const box = $('#verlauf'), b = box.clientWidth;
+  if (!b) return;
+  const h = 240, l = 52, r = 58, o = 12, u = 32, n = wochen.length - 1;
+  const spanne = Math.max(1, wochen[n].platz), schritt = (b - l - r - 14) / spanne;
+  const x = i => l + 14 + wochen[i].platz * schritt;
+  const p = wochen.map(w => w.richtig / w.anzahl * 100);
+  const y = v => o + (100 - v) / 100 * (h - o - u);
+  const jede = Math.max(1, Math.ceil(52 / schritt));     // Beschriftung nur, wo Platz ist
+  const breite = Math.max(24, Math.min(schritt, 120));
+  box.innerHTML = `<svg height="${h}" viewBox="0 0 ${b} ${h}" role="group" aria-label="Anteil richtiger Antworten pro Woche, zuletzt ${Math.round(p[n])} Prozent">
+    ${[0, 25, 50, 75, 100].map(t => `<line x1="${l}" x2="${b - r}" y1="${y(t)}" y2="${y(t)}" stroke="var(${t ? '--gitter' : '--achse'})"/><text x="${l - 8}" y="${y(t) + 5}" text-anchor="end">${t} %</text>`).join('')}
+    ${wochen.map((w, i) => (wochen[n].platz - w.platz) % jede ? '' : `<text x="${x(i)}" y="${h - 8}" text-anchor="middle">${tagMonat(w.montag)}</text>`).join('')}
+    <line id="faden" y1="${o}" y2="${h - u}" stroke="var(--achse)" visibility="hidden"/>
+    <polyline points="${p.map((v, i) => x(i) + ',' + y(v)).join(' ')}" fill="none" stroke="var(--daten)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${p.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="var(--daten)" stroke="#fff" stroke-width="2"/>`).join('')}
+    <text class="wert" x="${x(n) + 12}" y="${y(p[n]) + 5}">${Math.round(p[n])} %</text>
+    ${wochen.map((w, i) => `<rect data-i="${i}" tabindex="0" role="img" aria-label="Woche ab ${tagMonat(w.montag)}: ${Math.round(p[i])} Prozent" x="${x(i) - breite / 2}" y="${o}" width="${breite}" height="${h - o - u}" fill="transparent"/>`).join('')}
+  </svg><div class="tipp" hidden></div>`;
+  const tipp = $('.tipp', box), faden = $('#faden', box);
+  $$('rect', box).forEach(f => {
+    const i = +f.dataset.i, w = wochen[i];
+    const an = () => {
+      tipp.innerHTML = `Woche ab ${tagMonat(w.montag)}<br><b>${Math.round(p[i])} %</b> (${w.richtig} von ${w.anzahl})`;
+      tipp.hidden = false;
+      const halb = tipp.offsetWidth / 2;
+      tipp.style.left = Math.min(b - halb, Math.max(halb, x(i))) + 'px';
+      tipp.style.top = y(p[i]) - 14 + 'px';
+      faden.setAttribute('x1', x(i)); faden.setAttribute('x2', x(i)); faden.setAttribute('visibility', 'visible');
+    };
+    const aus = () => { tipp.hidden = true; faden.setAttribute('visibility', 'hidden'); };
+    f.addEventListener('pointerenter', an); f.addEventListener('focus', an);
+    f.addEventListener('pointerleave', aus); f.addEventListener('blur', aus);
+  });
+}
+
+/* --- Sicherung --- */
+// Das iPad gibt sich als Mac aus, hat aber einen Touch-Bildschirm
+const istIPad = () => /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function sichere() {
+  const zeit = Date.now(), d = new Date(zeit), zwei = n => String(n).padStart(2, '0');
+  const name = `vokabeltrainer-sicherung-${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}.json`;
+  const datei = new File([JSON.stringify({ ...laden(), gesichert: zeit }, null, 1)], name, { type: 'application/json' });
+  const fertig = text => { aendern(s => { s.gesichert = zeit; }); if (ui.ansicht === 'start') zeigeStart(); melde('#sicherungsmeldung', text); };
+  if (istIPad() && navigator.canShare && navigator.canShare({ files: [datei] })) {
+    try {
+      await navigator.share({ files: [datei] });
+      return fertig(`Hast du „In Dateien sichern“ gewählt? Dann liegt „${esc(name)}“ jetzt in der App „Dateien“.`);
+    } catch (f) {
+      if (f.name === 'InvalidStateError') return;      // Teilen-Menü ist schon offen
+      if (f.name === 'AbortError') return melde('#sicherungsmeldung', 'Abgebrochen. Dein Lernstand wurde nicht gesichert.', true);
+      // Teilen klappt nicht: weiter mit dem normalen Herunterladen
+    }
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(datei);
+  link.download = name;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  fertig(`Die Datei „${esc(name)}“ liegt jetzt in deinem Download-Ordner.`);
+}
+let wartendeSicherung = null;
+function pruefeSicherung(text) {
+  try { wartendeSicherung = leseStand(JSON.parse(text)); }
+  catch (f) { wartendeSicherung = null; return melde('#sicherungsmeldung', esc(f instanceof SyntaxError ? 'Diese Datei lässt sich nicht lesen. Wähle eine Sicherung aus dem Vokabeltrainer.' : f.message), true); }
+  const s = wartendeSicherung, jetzt = laden();
+  melde('#sicherungsmeldung', `<span>Sicherung${s.gesichert ? ` vom ${datum(s.gesichert)}` : ''} mit ${mehrzahl(s.vokabeln.length, 'Vokabel', 'Vokabeln')} und ${mehrzahl(s.antworten.length, 'Antwort', 'Antworten')}. Sie ersetzt den jetzigen Stand mit ${mehrzahl(jetzt.vokabeln.length, 'Vokabel', 'Vokabeln')} und ${mehrzahl(jetzt.antworten.length, 'Antwort', 'Antworten')}.</span>
+    <button class="knopf" data-tat="sicherung-ersetzen">Stand ersetzen</button><button class="textknopf" data-tat="sicherung-abbrechen">Abbrechen</button>`);
+}
+async function liesDatei(datei) {
+  const daten = await datei.arrayBuffer();
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(daten); }
+  catch { return new TextDecoder('windows-1252').decode(daten); }    // ältere Tabellenprogramme
+}
+
+/* --- Klicks --- */
+const taten = {
+  ansicht: k => { if (k.dataset.ziel === 'start') melde('#sicherungsmeldung', ''); melde('#eingabemeldung', ''); ui.bearbeiten = ui.loeschen = ui.lektionform = null; zeige(k.dataset.ziel); },
+  ueben: k => starteRunde(k.dataset.id),
+  heute: () => starteRunde(null),
+  'runde-beenden': () => { runde = null; zeige('start'); },
+  'lektion-umbenennen': () => { ui.lektionform = 'umbenennen'; ui.bearbeiten = ui.loeschen = null; melde('#eingabemeldung', ''); $('#lektionname').value = $('#lektion').selectedOptions[0].textContent; zeigeEingabe(); $('#lektionname').select(); },
+  'neue-lektion': () => { ui.lektionform = 'neu'; melde('#eingabemeldung', ''); $('#lektionname').value = ''; zeigeEingabe(); $('#lektionname').focus(); },
+  'lektion-abbrechen': () => { ui.lektionform = null; melde('#eingabemeldung', ''); zeigeEingabe(); },
+  weg: k => { ui.weg = k.dataset.weg; melde('#eingabemeldung', ''); zeigeEingabe(); },
+  csv: () => $('#csvdatei').click(),
+  bearbeiten: k => { ui.bearbeiten = k.dataset.id; ui.loeschen = null; melde('#eingabemeldung', ''); zeigeEingabe(); $('[data-form="aendern"] input').focus(); },
+  'bearbeiten-abbrechen': () => { ui.bearbeiten = null; melde('#eingabemeldung', ''); zeigeEingabe(); },
+  loeschen: k => { ui.loeschen = k.dataset.id; ui.bearbeiten = null; zeigeEingabe(); $('[data-tat="loeschen-abbrechen"]').focus(); },
+  'loeschen-abbrechen': () => { ui.loeschen = null; zeigeEingabe(); },
+  'wirklich-loeschen': k => {
+    const v = aendern(stand => {
+      const i = stand.vokabeln.findIndex(x => x.id === k.dataset.id);
+      if (i < 0) return null;
+      const [weg] = stand.vokabeln.splice(i, 1);
+      stand.antworten = stand.antworten.filter(a => a.v !== weg.id);
+      if (!stand.vokabeln.some(x => x.lektion === weg.lektion)) stand.lektionen = stand.lektionen.filter(l => l.id !== weg.lektion);
+      return weg;
+    });
+    ui.loeschen = null;
+    if (v) melde('#eingabemeldung', `„${esc(v.de)}“ ist gelöscht.`);
+    zeigeEingabe();
+  },
+  sichern: sichere,
+  zurueckholen: () => $('#sicherungsdatei').click(),
+  'sicherung-abbrechen': () => { wartendeSicherung = null; melde('#sicherungsmeldung', ''); },
+  'sicherung-ersetzen': () => {
+    vorher = laden(); speichern(wartendeSicherung); wartendeSicherung = null; runde = null; zeigeStart();
+    melde('#sicherungsmeldung', '<span>Die Sicherung ist zurückgeholt.</span><button class="textknopf" data-tat="sicherung-rueckgaengig">Rückgängig machen</button>');
+  },
+  'sicherung-rueckgaengig': () => { speichern(vorher); vorher = null; runde = null; zeigeStart(); melde('#sicherungsmeldung', 'Der vorherige Stand ist wieder da.'); }
+};
+document.addEventListener('click', e => { const k = e.target.closest('[data-tat]'); if (k) taten[k.dataset.tat](k); });
+// Gedrückt gehaltenes Enter soll keine Rückmeldung überspringen
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.repeat && ui.ansicht === 'abfrage') e.preventDefault(); });
+
+/* --- Formulare --- */
+$('#antwortform').addEventListener('submit', e => { e.preventDefault(); if (!runde) return; if (runde.ergebnis) naechste(); else werteAntwort(); });
+$('#lektionform').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = saeubern($('#lektionname').value);
+  if (!name) return melde('#eingabemeldung', 'Gib der Lektion einen Namen, zum Beispiel „Unit 1“.', true);
+  const umbenennen = ui.lektionform === 'umbenennen';
+  if (laden().lektionen.some(l => l.name.toLowerCase() === name.toLowerCase() && !(umbenennen && l.id === ui.lektion))) return melde('#eingabemeldung', `Die Lektion „${esc(name)}“ gibt es schon.`, true);
+  if (umbenennen) {
+    if (ui.geplant && ui.geplant.id === ui.lektion) ui.geplant.name = name;
+    else aendern(stand => { const l = stand.lektionen.find(x => x.id === ui.lektion); if (l) l.name = name; });
+    if (runde && runde.lektion === ui.lektion) runde.name = name;
+    ui.lektionform = null;
+    melde('#eingabemeldung', `Die Lektion heißt jetzt „${esc(name)}“.`);
+    zeigeEingabe();
+    return $('[data-tat="lektion-umbenennen"]').focus();
+  }
+  ui.geplant = { id: neueId(), name }; ui.lektion = ui.geplant.id; ui.lektionform = null;
+  melde('#eingabemeldung', '');
+  zeigeEingabe();
+  $(ui.weg === 'tippen' ? '#neu-de' : '#listentext').focus();
+});
+$('#tippform').addEventListener('submit', e => {
+  e.preventDefault();
+  const de = $('#neu-de'), en = $('#neu-en');
+  if (!hatInhalt(de.value) || !hatInhalt(en.value)) {
+    melde('#eingabemeldung', 'Fülle beide Felder aus, Deutsch und Englisch.', true);
+    return (hatInhalt(de.value) ? en : de).focus();
+  }
+  const { neu, doppelt } = fuegeHinzu([{ de: de.value, en: en.value }]);
+  if (doppelt.length) return melde('#eingabemeldung', `${doppelText(doppelt[0])} Ist beides richtig? Dann ändere den Eintrag unten und trenne die Wörter mit „/“.`, true);
+  melde('#eingabemeldung', `Hinzugefügt: ${esc(neu[0].de)} – ${esc(neu[0].en)}`);
+  de.value = en.value = '';
+  zeigeEingabe();
+  de.focus();
+});
+$('#listenform').addEventListener('submit', e => {
+  e.preventDefault();
+  const { gut } = leseListe($('#listentext').value);
+  if (!gut.length) return;
+  const { neu, doppelt } = fuegeHinzu(gut);
+  $('#listentext').value = '';
+  melde('#eingabemeldung', `<div><p>${mehrzahl(neu.length, 'Vokabel', 'Vokabeln')} übernommen.</p>${doppelt.length ? `<p>Nicht übernommen:</p><ul>${doppelt.map(d => `<li>${doppelText(d)}</li>`).join('')}</ul>` : ''}</div>`);
+  zeigeEingabe();
+});
+$('#listentext').addEventListener('input', zeigeVorschau);
+$('#lektion').addEventListener('change', e => { ui.lektion = e.target.value; ui.bearbeiten = ui.loeschen = null; melde('#eingabemeldung', ''); zeigeEingabe(); });
+document.addEventListener('submit', e => {
+  if (e.target.dataset.form !== 'aendern') return;
+  e.preventDefault();
+  const id = e.target.dataset.id, de = e.target.elements.de.value, en = e.target.elements.en.value;
+  if (!hatInhalt(de) || !hatInhalt(en)) return melde('#eingabemeldung', 'Fülle beide Felder aus, Deutsch und Englisch.', true);
+  const gleich = findeGleiche(laden(), ui.lektion, de, id);
+  if (gleich) return melde('#eingabemeldung', doppelText({ alt: gleich }), true);
+  aendern(stand => { const v = stand.vokabeln.find(x => x.id === id); if (v) { v.de = saeubern(de); v.en = moeglichkeiten(en).join(' / '); } });
+  ui.bearbeiten = null;
+  melde('#eingabemeldung', 'Die Änderung ist gespeichert.');
+  zeigeEingabe();
+});
+$('#csvdatei').addEventListener('change', async e => {
+  const datei = e.target.files[0];
+  if (!datei) return;
+  $('#listentext').value = await liesDatei(datei);
+  e.target.value = '';
+  melde('#eingabemeldung', '');
+  zeigeVorschau();
+});
+$('#sicherungsdatei').addEventListener('change', async e => {
+  const datei = e.target.files[0];
+  if (!datei) return;
+  const text = await liesDatei(datei);
+  e.target.value = '';
+  pruefeSicherung(text);
+});
+addEventListener('resize', () => { if (ui.ansicht === 'auswertung') { const w = wochenVerlauf(laden()); if (w.length) zeichneVerlauf(w); } });
+// Bleibt das Programm über Nacht offen, zeigt die Startseite trotzdem den neuen Tag
+for (const [ziel, ereignis] of [[window, 'focus'], [document, 'visibilitychange']]) ziel.addEventListener(ereignis, () => { if (ui.ansicht === 'start' && startTag !== tagPlus(Date.now(), 0)) zeigeStart(); });
+
+ui.ansicht = '';
+zeige('start');
+
+/* --- Web-App: offline bereit machen. Beim Start per Doppelklick (file:) ist das nicht nötig. --- */
+if (location.protocol.startsWith('http')) {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Bittet den Browser, den Lernstand nicht von sich aus aufzuräumen
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+</script>
+</body>
+</html>
