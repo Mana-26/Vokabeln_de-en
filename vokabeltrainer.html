@@ -181,6 +181,34 @@ summary { cursor: pointer; color: var(--akzent); padding: 6px 0; }
 #eingabemeldung:empty { margin-top: -16px; }
 .knopf:disabled { opacity: .55; cursor: default; }
 .meldung p + p { margin-top: 2px; }
+.testfehler s { display: block; color: var(--falsch); }
+
+/* Menü im Kopf */
+.reiter { margin-left: auto; align-self: flex-end; }
+.menue { position: relative; padding-bottom: 10px; }
+.menueknopf { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--umschlag-tief); color: var(--tinte-leise); }
+.menueknopf[aria-expanded="true"] { background: #fff; color: var(--tinte); }
+.menueliste { position: absolute; right: 0; top: 50px; z-index: 5; width: max-content; padding: 8px; box-shadow: 0 4px 18px rgba(27, 35, 65, .22); }
+.menueliste button { display: block; width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 6px; background: none; text-align: left; font-weight: 600; }
+.menueliste button:hover { background: var(--umschlag); }
+.menueliste p { padding: 8px 14px; border-top: 1px solid var(--linie); margin-top: 6px; }
+#sicherungsmeldung:not(:empty) { margin-bottom: 28px; }
+
+/* Übersicht der Units */
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.kacheln .leer { grid-column: 1 / -1; }
+.kachel { display: flex; align-items: center; gap: 20px; padding: 18px 24px; border: 0; text-align: left; }
+.kachel:hover { background: #f1f5fd; }
+.kachel b { display: block; font: 700 21px/1.2 var(--kopf); }
+.kachel strong { display: block; font-weight: 600; }
+#unittest > div { flex: 1 1 260px; }
+.zurueck { justify-self: start; padding-left: 0; margin: -12px 0 -20px; }
+@media (max-width: 640px) {
+  .reiter { order: 3; }
+  .menue { padding-bottom: 0; }
+  .kacheln { grid-template-columns: 1fr; }
+  .kachel { padding: 16px; }
+}
 @media (max-width: 640px) {
   .zeile.gemacht.alt { display: none; }
 }
@@ -196,26 +224,37 @@ summary { cursor: pointer; color: var(--akzent); padding: 6px 0; }
       <button data-tat="ansicht" data-ziel="eingabe">Vokabeln</button>
       <button data-tat="ansicht" data-ziel="auswertung">Auswertung</button>
     </nav>
+    <div class="menue">
+      <button class="menueknopf" id="menueknopf" data-tat="menue" aria-label="Menü" aria-expanded="false" aria-controls="menueliste">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 5h16M3 11h16M3 17h16"/></svg>
+      </button>
+      <div class="papier menueliste" id="menueliste" hidden>
+        <button data-tat="sichern">Lernstand sichern</button>
+        <button data-tat="zurueckholen">Sicherung zurückholen</button>
+        <p class="leise klein" id="gesichert"></p>
+      </div>
+    </div>
   </div>
 </header>
 
 <main>
   <div id="stoerung" class="hinweis fehler" role="alert" style="margin-bottom:20px" hidden></div>
+  <div id="sicherungsmeldung" role="status"></div>
+  <input type="file" id="sicherungsdatei" accept=".json,application/json" hidden>
 
   <!-- Start -->
   <section class="ansicht" data-ansicht="start" hidden>
     <h1>Was möchtest du üben?</h1>
     <div class="papier block meldung" id="heute"></div>
+    <div class="kacheln" id="units"></div>
+  </section>
+
+  <!-- Eine Unit: Test und Lernpakete -->
+  <section class="ansicht" data-ansicht="unit" hidden>
+    <button class="textknopf zurueck" data-tat="ansicht" data-ziel="start">‹ Alle Units</button>
+    <h1 id="unitname"></h1>
+    <div class="papier block meldung" id="unittest" hidden></div>
     <div class="papier" id="lektionen"></div>
-    <div class="stapel">
-      <div class="knopfreihe klein">
-        <span class="leise" id="gesichert"></span>
-        <button class="textknopf" data-tat="sichern">Lernstand sichern</button>
-        <button class="textknopf" data-tat="zurueckholen">Sicherung zurückholen</button>
-        <input type="file" id="sicherungsdatei" accept=".json,application/json" hidden>
-      </div>
-      <div id="sicherungsmeldung" role="status"></div>
-    </div>
   </section>
 
   <!-- Vokabeln eingeben -->
@@ -270,7 +309,7 @@ summary { cursor: pointer; color: var(--akzent); padding: 6px 0; }
     <div class="stapel">
       <div class="rundenkopf">
         <h1 id="rundentitel"></h1>
-        <button class="textknopf" data-tat="runde-beenden">Runde beenden</button>
+        <button class="textknopf" data-tat="runde-beenden" id="rundenende"></button>
       </div>
       <p class="leise" id="rundenstand"></p>
       <div class="fortschritt" id="fortschritt" role="img"><i></i></div>
@@ -317,6 +356,10 @@ const RUNDE = 15;            // Vokabeln pro Runde
 const WOCHEN = 12;           // Wochen im Verlauf
 const SCHWIERIGE = 5;        // Einträge in der Liste der schwierigsten Vokabeln
 const ABSTAENDE = [1, 3, 7, 14, 30, 60];   // Tage bis zur nächsten Wiederholung, je Stufe
+const TEST = 25;             // Vokabeln im Unit-Test
+// Notenschlüssel des Unit-Tests: ab so viel Prozent gibt es die Note. Ein Punkt von 25 sind 4 %.
+const NOTEN = [[100, '1'], [96, '1-'], [92, '1-2'], [88, '2+'], [84, '2'], [80, '2-3'], [76, '3+'], [72, '3'], [68, '3-4'],
+  [64, '4+'], [60, '4'], [56, '4-5'], [52, '5+'], [44, '5'], [40, '5-'], [36, '5-6'], [0, '6']];
 
 const leererStand = () => ({ version: 1, lektionen: [], vokabeln: [], antworten: [], gesichert: null });
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -509,6 +552,45 @@ function baueHeute(stand, jetzt = Date.now(), zufall = Math.random) {
   return mischen(gezogen, zufall).map(x => ({ id: x.id, erst: true }));
 }
 
+/* --- Units --- */
+const WEITERE = 'Weitere Lektionen';               // Lektionen, deren Name keine Unit nennt
+// Die Unit steht am Anfang des Lektionsnamens: „Unit 1 A2: Wer ist da?“ gehört zu „Unit 1“
+function unitVon(name) {
+  const m = /^(?:welcome\b|unit\s*(\d+))/i.exec(saeubern(name));
+  return !m ? null : m[1] ? `Unit ${+m[1]}` : 'Welcome';
+}
+// „Welcome“ zuerst, dann nach Nummer, „Weitere Lektionen“ am Schluss
+const unitNummer = u => u === WEITERE ? Infinity : Number(u.replace(/\D/g, ''));
+// Alle Units mit ihren Lektionen, in der Reihenfolge der Eingabe wie im Buch. Die Ampel gilt für alle Vokabeln der Unit zusammen.
+function unitStand(stand) {
+  const je = new Map();
+  for (const l of lektionsStand(stand).reverse()) {
+    const name = unitVon(l.name) || WEITERE;
+    je.set(name, [...(je.get(name) || []), l]);
+  }
+  const summe = (liste, feld) => liste.reduce((s, l) => s + l[feld], 0);
+  return [...je].map(([name, lektionen]) => {
+    const gesamt = summe(lektionen, 'gesamt'), gekonnt = summe(lektionen, 'gekonnt');
+    return { name, lektionen, gesamt, gekonnt, ampel: ampel(gekonnt, gesamt) };
+  }).sort((a, b) => unitNummer(a.name) < unitNummer(b.name) ? -1 : 1);
+}
+
+/* --- Unit-Test: rein zufällig aus allen Lektionen einer Unit --- */
+// Units mit genug Vokabeln für einen Test
+function testUnits(stand) {
+  const unitJe = new Map(stand.lektionen.map(l => [l.id, unitVon(l.name)])), je = new Map();
+  for (const v of stand.vokabeln) {
+    const u = unitJe.get(v.lektion);
+    if (u) je.set(u, [...(je.get(u) || []), v.id]);
+  }
+  return [...je].map(([name, ids]) => ({ name, ids })).filter(u => u.ids.length >= TEST);
+}
+function baueTest(stand, unit, zufall = Math.random) {
+  const u = testUnits(stand).find(x => x.name === unit);
+  return u ? mischen(u.ids, zufall).slice(0, TEST).map(id => ({ id, erst: true })) : [];
+}
+const note = (richtig, gesamt) => NOTEN.find(([ab]) => richtig * 100 >= gesamt * ab)[1];
+
 /* --- Sicherung prüfen, bevor sie etwas ersetzt --- */
 function leseStand(objekt) {
   const falsch = () => { throw new Error('Das ist keine Sicherung aus dem Vokabeltrainer.'); };
@@ -559,7 +641,7 @@ function aendern(fn) { const stand = laden(); const ergebnis = fn(stand); speich
 /* ==================================================================
    3. OBERFLÄCHE
    ================================================================== */
-const ui = { ansicht: 'start', lektion: null, lektionform: null /* 'neu' oder 'umbenennen' */, geplant: null, weg: 'tippen', bearbeiten: null, loeschen: null };
+const ui = { ansicht: 'start', unit: null /* zuletzt geöffnete Unit */, lektion: null, lektionform: null /* 'neu' oder 'umbenennen' */, geplant: null, weg: 'tippen', bearbeiten: null, loeschen: null };
 let runde = null;            // laufende Runde
 let vorher = null;           // Stand vor dem Zurückholen einer Sicherung
 
@@ -573,10 +655,11 @@ function zeige(ansicht) {
   if (ansicht === 'start' && runde && ui.ansicht !== 'abfrage') ansicht = 'abfrage';   // laufende Runde fortsetzen
   const wechsel = ui.ansicht !== ansicht;
   ui.ansicht = ansicht;
+  melde('#sicherungsmeldung', '');
   $$('[data-ansicht]').forEach(s => s.hidden = s.dataset.ansicht !== ansicht);
-  const reiter = ansicht === 'abfrage' || ansicht === 'ende' ? 'start' : ansicht;
+  const reiter = ['unit', 'abfrage', 'ende'].includes(ansicht) ? 'start' : ansicht;
   $$('#reiter button').forEach(k => k.dataset.ziel === reiter ? k.setAttribute('aria-current', 'page') : k.removeAttribute('aria-current'));
-  ({ start: zeigeStart, eingabe: zeigeEingabe, abfrage: zeigeAbfrage, ende: () => {}, auswertung: zeigeAuswertung })[ansicht]();
+  ({ start: zeigeStart, unit: zeigeUnit, eingabe: zeigeEingabe, abfrage: zeigeAbfrage, ende: () => {}, auswertung: zeigeAuswertung })[ansicht]();
   if (wechsel) scrollTo(0, 0);
 }
 
@@ -594,15 +677,28 @@ function zeigeHeute(stand) {
     n ? '<button class="knopf" data-tat="heute">Wiederholen</button>' : ''}`;
 }
 function zeigeStart() {
-  const stand = laden(), lektionen = lektionsStand(stand);
+  const stand = laden(), units = unitStand(stand);
   zeigeHeute(stand);
-  $('#lektionen').innerHTML = lektionen.length ? lektionen.map(l => `<div class="lektion">${ampelbild(l.ampel.farbe)}<div><h2>${esc(l.name)}</h2>
+  $('#units').innerHTML = units.length ? units.map(u => `<button class="papier kachel" data-tat="unit" data-unit="${esc(u.name)}">${ampelbild(u.ampel.farbe)}<span><b>${esc(u.name)}</b>
+      <strong>${u.ampel.text}</strong> <span class="leise klein">${u.gekonnt} von ${mehrzahl(u.gesamt, 'Vokabel', 'Vokabeln')} gekonnt</span></span></button>`).join('')
+    : '<div class="papier leer"><p>Hier ist noch nichts zum Üben. Gib zuerst die Vokabeln deiner Lektion ein.</p><button class="knopf" data-tat="ansicht" data-ziel="eingabe">Vokabeln eingeben</button></div>';
+}
+
+/* --- Eine Unit --- */
+function zeigeUnit() {
+  const stand = laden(), unit = unitStand(stand).find(u => u.name === ui.unit);
+  if (!unit) return zeige('start');                 // inzwischen gelöscht oder umbenannt
+  $('#unitname').textContent = unit.name;
+  $('#unittest').hidden = !testUnits(stand).some(u => u.name === unit.name);
+  $('#unittest').innerHTML = `<div><h2>Unit-Test</h2><p>${TEST} zufällige Vokabeln aus der ganzen Unit. Am Ende bekommst du eine Note.</p></div>
+    <button class="knopf" data-tat="test" data-unit="${esc(unit.name)}">Test starten</button>`;
+  $('#lektionen').innerHTML = unit.lektionen.map(l => `<div class="lektion">${ampelbild(l.ampel.farbe)}<div><h2>${esc(l.name)}</h2>
       <p><strong>${l.ampel.text}</strong></p>
       <p class="leise klein">${l.gekonnt} von ${mehrzahl(l.gesamt, 'Vokabel', 'Vokabeln')} gekonnt${l.ampel.fehlt ? `, noch ${l.ampel.fehlt} bis Grün` : ''}</p></div>
-      <button class="knopf" data-tat="ueben" data-id="${esc(l.id)}" aria-label="${esc(l.name)} üben">Üben</button></div>`).join('')
-    : '<div class="leer"><p>Hier ist noch nichts zum Üben. Gib zuerst die Vokabeln deiner Lektion ein.</p><button class="knopf" data-tat="ansicht" data-ziel="eingabe">Vokabeln eingeben</button></div>';
-  $('#gesichert').textContent = stand.gesichert ? `Zuletzt gesichert am ${datum(stand.gesichert)}` : 'Noch nicht gesichert';
+      <button class="knopf" data-tat="ueben" data-id="${esc(l.id)}" aria-label="${esc(l.name)} üben">Üben</button></div>`).join('');
 }
+// Nach einer Runde oder einem Test geht es zurück zur Unit, nach „Heute wiederholen“ zur Übersicht
+const zurUnit = () => `<button class="knopf zweit" data-tat="ansicht" data-ziel="unit">${ui.unit === WEITERE ? 'Zu den Lektionen' : `Zu ${esc(ui.unit)}`}</button>`;
 
 /* --- Vokabeln eingeben --- */
 function zeigeEingabe() {
@@ -666,12 +762,12 @@ function fuegeHinzu(liste) {
 const doppelText = d => `„${esc(d.alt.de)}“ gibt es in dieser Lektion schon mit „${esc(d.alt.en)}“.`;
 
 /* --- Abfrage --- */
-// lektion = null: gemischte Runde „Heute wiederholen“
-function starteRunde(lektion) {
-  const stand = laden(), schlange = lektion ? baueSchlange(stand, lektion) : baueHeute(stand);
+// lektion = null: gemischte Runde „Heute wiederholen“ oder, wenn unit gesetzt ist, der Test dieser Unit
+function starteRunde(lektion, unit = null) {
+  const stand = laden(), schlange = unit ? baueTest(stand, unit) : lektion ? baueSchlange(stand, lektion) : baueHeute(stand);
   if (!schlange.length) return zeige('start');
-  runde = { lektion, name: lektion ? stand.lektionen.find(l => l.id === lektion).name : 'Heute wiederholen', gesamt: schlange.filter(x => x.erst).length,
-    schlange, verlauf: [], falsch: [], richtig: 0, ergebnis: null, leerversuch: false };
+  runde = { lektion, unit, name: unit ? `Test ${unit}` : lektion ? stand.lektionen.find(l => l.id === lektion).name : 'Heute wiederholen', gesamt: schlange.filter(x => x.erst).length,
+    schlange, verlauf: [], falsch: [], richtig: 0, ergebnis: null, leerversuch: false, notizen: new Map() /* nur im Test: Getipptes und Hinweise für das Ende */ };
   ui.ansicht = '';
   zeige('abfrage');
 }
@@ -687,6 +783,7 @@ function zeigeAbfrage() {
   const offen = new Set(runde.schlange.map(x => x.id)).size;
   const geschafft = Math.max(0, runde.gesamt - offen);
   $('#rundentitel').textContent = runde.name;
+  $('#rundenende').textContent = runde.unit ? 'Test abbrechen' : 'Runde beenden';
   $('#rundenstand').textContent = jetzt.erst ? `Vokabel ${runde.gesamt - offenErst + 1} von ${runde.gesamt}` : `Wiederholung, noch ${mehrzahl(offen, 'Vokabel', 'Vokabeln')}`;
   // In der gemischten Runde hilft die Lektion, ähnliche Wörter auseinanderzuhalten
   if (!runde.lektion) $('#rundenstand').textContent += ` · aus ${stand.lektionen.find(l => l.id === v.lektion).name}`;
@@ -694,6 +791,7 @@ function zeigeAbfrage() {
   $('#fortschritt i').style.width = `${geschafft / runde.gesamt * 100}%`;
 
   // Die gerade gefragte Vokabel darf nicht weiter oben zu lesen sein
+  // Im Test bleibt der Verlauf leer, denn was richtig war, zeigt erst das Ende
   const zeilen = runde.verlauf.filter(z => z.id !== jetzt.id && vok.has(z.id)).slice(-5);
   const wartet = id => runde.schlange.some(x => x.id === id);
   $('#heft').innerHTML = '<div class="zeile titel"><span>Deutsch</span><span>Englisch</span></div>'
@@ -705,7 +803,7 @@ function zeigeAbfrage() {
 
   if (!erg) {
     $('#meldung').innerHTML = `<div class="meldung"><p class="leise" role="status">${runde.leerversuch
-      ? 'Weißt du es nicht? Drücke noch einmal Enter, dann siehst du die Lösung.' : 'Tippe die englische Übersetzung und drücke Enter.'}</p><button class="knopf">Prüfen</button></div>`;
+      ? `Weißt du es nicht? Drücke noch einmal Enter, dann ${runde.unit ? 'kommt die nächste Vokabel' : 'siehst du die Lösung'}.` : 'Tippe die englische Übersetzung und drücke Enter.'}</p><button class="knopf">${runde.unit ? 'Weiter' : 'Prüfen'}</button></div>`;
     $('#antwort').focus();
   } else {
     const auch = erg.weitere.length ? `<p>Auch richtig: ${esc(erg.weitere.join(' / '))}</p>` : '';
@@ -729,6 +827,12 @@ function werteAntwort() {
   });
   if (!ok) return zeigeAbfrage();
   if (jetzt.erst) { if (runde.ergebnis.richtig) runde.richtig++; else runde.falsch.push(jetzt.id); }
+  if (runde.unit) {          // Test: ohne Rückmeldung und ohne Wiederholung gleich weiter
+    runde.notizen.set(jetzt.id, { getippt, hinweis: runde.ergebnis.hinweis });
+    runde.schlange.shift();
+    runde.ergebnis = null;
+    return runde.schlange.length ? zeigeAbfrage() : beendeRunde();
+  }
   if (!runde.ergebnis.richtig) planeWiederholung(runde.schlange, jetzt.id);
   zeigeAbfrage();
 }
@@ -744,14 +848,29 @@ function beendeRunde() {
   const falsch = r.falsch.map(id => stand.vokabeln.find(v => v.id === id)).filter(Boolean);
   const gefragt = r.richtig + r.falsch.length;
   if (!gefragt) return zeige('start');
+  if (r.unit) return zeigeNote(r, falsch, gefragt, stand);
   const alle = r.richtig === gefragt, heute = !r.lektion, rest = heute ? heuteDran(stand).dran.length : 0;
   const wann = heute ? 'morgen wieder dran' : 'in der nächsten Runde öfter dran';
   $('[data-ansicht="ende"]').innerHTML = `<div class="stapel"><h1>Geschafft! ${r.richtig} von ${gefragt} beim ersten Versuch richtig.</h1>
       ${heute ? `<p>${rest ? `Heute ${rest === 1 ? 'ist noch 1 Vokabel' : `sind noch ${rest} Vokabeln`} dran.` : 'Für heute hast du alles wiederholt.'}</p>` : ''}
       <p>${alle ? 'Fehlerfrei. Stark!' : falsch.length === 1 ? `Diese Vokabel kommt ${wann}:` : `Diese ${falsch.length} Vokabeln kommen ${wann}:`}</p></div>
     ${falsch.length ? `<div class="papier heft"><div class="zeile titel"><span>Deutsch</span><span>Englisch</span></div>${falsch.map(v => `<div class="zeile"><span>${esc(v.de)}</span><span>${esc(v.en)}</span></div>`).join('')}</div>` : ''}
-    <div class="knopfreihe">${heute ? (rest ? '<button class="knopf" data-tat="heute">Noch eine Runde</button>' : '')
-      : `<button class="knopf" data-tat="ueben" data-id="${esc(r.lektion)}">Noch eine Runde</button>`}<button class="knopf zweit" data-tat="ansicht" data-ziel="start">Zur Übersicht</button></div>`;
+    <div class="knopfreihe">${heute ? `${rest ? '<button class="knopf" data-tat="heute">Noch eine Runde</button>' : ''}<button class="knopf zweit" data-tat="ansicht" data-ziel="start">Zur Übersicht</button>`
+      : `<button class="knopf" data-tat="ueben" data-id="${esc(r.lektion)}">Noch eine Runde</button>${zurUnit()}`}</div>`;
+  zeige('ende');
+}
+
+// Ende des Unit-Tests: Note, Fehler mit der eigenen Antwort, danach Tipps zur Schreibweise
+function zeigeNote(r, falsch, gefragt, stand) {
+  const tipps = [...r.notizen].filter(([, n]) => n.hinweis).map(([id, n]) => ({ v: stand.vokabeln.find(v => v.id === id), n })).filter(x => x.v);
+  const heft = zeilen => `<div class="papier heft"><div class="zeile titel"><span>Deutsch</span><span>Englisch</span></div>${zeilen.join('')}</div>`;
+  $('[data-ansicht="ende"]').innerHTML = `<div class="stapel"><p class="leise">${esc(r.name)}</p><h1>Note ${note(r.richtig, gefragt)}</h1>
+      <p>${r.richtig} von ${mehrzahl(gefragt, 'Vokabel', 'Vokabeln')} richtig. ${r.richtig === gefragt ? 'Fehlerfrei. Stark!'
+        : falsch.length === 1 ? 'Diese Vokabel ist morgen wieder dran:' : falsch.length ? `Diese ${falsch.length} Vokabeln sind morgen wieder dran:` : ''}</p></div>
+    ${falsch.length ? heft(falsch.map(v => `<div class="zeile testfehler"><span>${esc(v.de)}</span><div><div>${r.notizen.get(v.id).getippt
+      ? `<s>${esc(r.notizen.get(v.id).getippt)}</s>` : '<span class="leise klein">keine Antwort</span><br>'}${esc(v.en)}</div></div></div>`)) : ''}
+    ${tipps.length ? `<div class="stapel"><p>Als richtig gezählt, aber achte auf die Schreibweise:</p>${heft(tipps.map(({ v, n }) => `<div class="zeile"><span>${esc(v.de)}</span><div><div>Du hast „${esc(n.getippt)}“ getippt. ${esc(n.hinweis)}</div></div></div>`))}</div>` : ''}
+    <div class="knopfreihe"><button class="knopf" data-tat="test" data-unit="${esc(r.unit)}">Neuer Test</button>${zurUnit()}</div>`;
   zeige('ende');
 }
 
@@ -815,6 +934,15 @@ function zeichneVerlauf(wochen) {
   });
 }
 
+/* --- Menü im Kopf --- */
+function menue(auf) {
+  if (auf) { const t = laden().gesichert; $('#gesichert').textContent = t ? `Zuletzt gesichert am ${datum(t)}` : 'Noch nicht gesichert'; }
+  $('#menueliste').hidden = !auf;
+  $('#menueknopf').setAttribute('aria-expanded', auf);
+}
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.menue')) menue(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#menueliste').hidden) { menue(false); $('#menueknopf').focus(); } });
+
 /* --- Sicherung --- */
 // Das iPad gibt sich als Mac aus, hat aber einen Touch-Bildschirm
 const istIPad = () => /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -822,7 +950,7 @@ async function sichere() {
   const zeit = Date.now(), d = new Date(zeit), zwei = n => String(n).padStart(2, '0');
   const name = `vokabeltrainer-sicherung-${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}.json`;
   const datei = new File([JSON.stringify({ ...laden(), gesichert: zeit }, null, 1)], name, { type: 'application/json' });
-  const fertig = text => { aendern(s => { s.gesichert = zeit; }); if (ui.ansicht === 'start') zeigeStart(); melde('#sicherungsmeldung', text); };
+  const fertig = text => { aendern(s => { s.gesichert = zeit; }); melde('#sicherungsmeldung', text); };
   if (istIPad() && navigator.canShare && navigator.canShare({ files: [datei] })) {
     try {
       await navigator.share({ files: [datei] });
@@ -856,10 +984,13 @@ async function liesDatei(datei) {
 
 /* --- Klicks --- */
 const taten = {
-  ansicht: k => { if (k.dataset.ziel === 'start') melde('#sicherungsmeldung', ''); melde('#eingabemeldung', ''); ui.bearbeiten = ui.loeschen = ui.lektionform = null; zeige(k.dataset.ziel); },
+  menue: () => menue($('#menueliste').hidden),
+  unit: k => { ui.unit = k.dataset.unit; zeige('unit'); },
+  ansicht: k => { melde('#eingabemeldung', ''); ui.bearbeiten = ui.loeschen = ui.lektionform = null; zeige(k.dataset.ziel); },
   ueben: k => starteRunde(k.dataset.id),
   heute: () => starteRunde(null),
-  'runde-beenden': () => { runde = null; zeige('start'); },
+  test: k => starteRunde(null, k.dataset.unit),
+  'runde-beenden': () => { const ziel = runde.lektion || runde.unit ? 'unit' : 'start'; runde = null; zeige(ziel); },
   'lektion-umbenennen': () => { ui.lektionform = 'umbenennen'; ui.bearbeiten = ui.loeschen = null; melde('#eingabemeldung', ''); $('#lektionname').value = $('#lektion').selectedOptions[0].textContent; zeigeEingabe(); $('#lektionname').select(); },
   'neue-lektion': () => { ui.lektionform = 'neu'; melde('#eingabemeldung', ''); $('#lektionname').value = ''; zeigeEingabe(); $('#lektionname').focus(); },
   'lektion-abbrechen': () => { ui.lektionform = null; melde('#eingabemeldung', ''); zeigeEingabe(); },
@@ -882,14 +1013,14 @@ const taten = {
     if (v) melde('#eingabemeldung', `„${esc(v.de)}“ ist gelöscht.`);
     zeigeEingabe();
   },
-  sichern: sichere,
-  zurueckholen: () => $('#sicherungsdatei').click(),
+  sichern: () => { menue(false); sichere(); },
+  zurueckholen: () => { menue(false); $('#sicherungsdatei').click(); },
   'sicherung-abbrechen': () => { wartendeSicherung = null; melde('#sicherungsmeldung', ''); },
   'sicherung-ersetzen': () => {
-    vorher = laden(); speichern(wartendeSicherung); wartendeSicherung = null; runde = null; zeigeStart();
+    vorher = laden(); speichern(wartendeSicherung); wartendeSicherung = null; runde = null; zeige('start');
     melde('#sicherungsmeldung', '<span>Die Sicherung ist zurückgeholt.</span><button class="textknopf" data-tat="sicherung-rueckgaengig">Rückgängig machen</button>');
   },
-  'sicherung-rueckgaengig': () => { speichern(vorher); vorher = null; runde = null; zeigeStart(); melde('#sicherungsmeldung', 'Der vorherige Stand ist wieder da.'); }
+  'sicherung-rueckgaengig': () => { speichern(vorher); vorher = null; runde = null; zeige('start'); melde('#sicherungsmeldung', 'Der vorherige Stand ist wieder da.'); }
 };
 document.addEventListener('click', e => { const k = e.target.closest('[data-tat]'); if (k) taten[k.dataset.tat](k); });
 // Gedrückt gehaltenes Enter soll keine Rückmeldung überspringen
